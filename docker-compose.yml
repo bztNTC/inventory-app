@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: inv_db
+    environment:
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: inventorypw
+      POSTGRES_DB: inventorydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U inventory -d inventorydb" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: inv_backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://inventory:inventorypw@db:5432/inventorydb?schema=public
+      PORT: "3333"
+    ports:
+      - "3333:3333"
+
+volumes:
+  pg_data:
